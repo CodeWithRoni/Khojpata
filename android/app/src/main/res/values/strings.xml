@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Khojpata</string>
+    <string name="title_activity_main">Khojpata</string>
+    <string name="package_name">com.codewithroni.khojpata</string>
+    <string name="custom_url_scheme">com.codewithroni.khojpata</string>
+</resources>

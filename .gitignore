@@ -1,0 +1,8 @@
+node_modules/
+dist/
+public/ocr/
+src/tokens.css
+test-results/
+playwright-report/
+replica/
+.env*
