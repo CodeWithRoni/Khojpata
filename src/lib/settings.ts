@@ -1,5 +1,5 @@
-export interface Settings { lang: 'bn' | 'en'; theme: 'system' | 'light' | 'dark'; autoOcr: boolean; ocrLang: 'ben+eng' | 'eng'; sort: 'updated' | 'created' | 'title'; backupAsk: number }
-const def: Settings = { lang: 'bn', theme: 'system', autoOcr: true, ocrLang: 'ben+eng', sort: 'updated', backupAsk: 0 }
+export interface Settings { lang: 'bn' | 'en'; theme: 'system' | 'light' | 'dark'; autoOcr: boolean; ocrLang: 'ben+eng' | 'eng'; sort: 'updated' | 'created' | 'title'; backupAsk: number; lock: boolean }
+const def: Settings = { lang: 'bn', theme: 'system', autoOcr: true, ocrLang: 'ben+eng', sort: 'updated', backupAsk: 0, lock: false }
 const load = () => { try { return { ...def, ...JSON.parse(localStorage.getItem('settings') || '{}') } as Settings } catch { return { ...def } } }
 const subs = new Set<() => void>()
 const apply = (s: Settings) => { s.theme === 'system' ? delete document.documentElement.dataset.theme : document.documentElement.dataset.theme = s.theme; document.documentElement.lang = s.lang }

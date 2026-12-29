@@ -1,4 +1,5 @@
-import { applyFilter, detectQuad, rotate, warp, type Filter, type Img, type Quad } from './pixels.ts'
+import { drawMarks, drawStamp, prepare, type Mark } from './marks.ts'
+import { adjust, applyFilter, detectQuad, findGutter, FULL, rotate, splitQuad, warp, type Filter, type Img, type Quad } from './pixels.ts'
 export const MAX_SIDE = 2600
 
 const canvasOf = (w: number, h: number) => {
@@ -26,10 +27,41 @@ export const findQuad = async (blob: Blob) => {
 export const encode = (i: Img, q?: number) => toBlob(fromImg(i), q)
 export const scaleJpeg = async (b: Blob, max: number, q: number) => encode(await decode(b, max), q)
 
-export interface Edit { quad: Quad; rotation: number; filter: Filter }
-export async function render(orig: Blob, e: Edit, max = 1e9) {
-  const img = rotate(applyFilter(warp(await decode(orig), e.quad, max), e.filter), e.rotation)
-  return { blob: await encode(img), width: img.width, height: img.height }
+export interface Edit { quad: Quad; rotation: number; filter: Filter; bright?: number; contrast?: number }
+export const look = (i: Img, e: Pick<Edit, 'filter' | 'bright' | 'contrast'>) => adjust(applyFilter(i, e.filter), e.bright ?? 0, e.contrast ?? 0)
+export async function render(orig: Blob, e: Edit, max = 1e9, at?: (w: number, h: number) => Mark[]) {
+  const img = rotate(look(warp(await decode(orig), e.quad, max), e), e.rotation), { width, height } = img, c = fromImg(img), marks = at?.(width, height) ?? []
+  if (marks.length) { await prepare(marks); drawMarks(c.getContext('2d')!, marks, width, height) }
+  return { blob: await toBlob(c), width, height }
+}
+export async function stampJpeg(b: Blob, text: string) {
+  const c = fromImg(await decode(b, 1e9)); await prepare([{ t: 'text', x: 0, y: 0, size: 0, rot: 0, text, color: '' }])
+  drawStamp(c.getContext('2d')!, text, c.width, c.height); return toBlob(c)
+}
+/** এক ছবিতে খোলা বই -> বাঁ ও ডান পাতার quad। */
+export async function bookQuads(b: Blob) {
+  const small = await decode(b, 512), q = (await findQuad(b)) ?? FULL
+  return splitQuad(q, findGutter(warp(small, q)))
+}
+/** সাদা কাগজে করা সইয়ের ছবি থেকে শুধু কালিটুকু রাখে। */
+export async function inkOnly(b: Blob) { const i = await decode(b, 900); return trimInk(i, true) }
+export function trimInk(i: Img, fromPhoto = false): { src: string; ar: number } | null {
+  const { width: w, height: h } = i, d = new Uint8ClampedArray(i.data), g = fromPhoto ? applyFilter(i, 'magic').data : null
+  let x0 = w, y0 = h, x1 = -1, y1 = -1
+  for (let p = 0; p < w * h; p++) {
+    const k = p * 4; if (g) { const l = (g[k] * 77 + g[k + 1] * 150 + g[k + 2] * 29) >> 8; d[k + 3] = l > 205 ? 0 : Math.min(255, (205 - l) * 3) }
+    if (d[k + 3] > 60) { const x = p % w, y = (p / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  }
+  if (x1 - x0 < 8 || y1 - y0 < 4) return null
+  const { c, x } = canvasOf(x1 - x0 + 1, y1 - y0 + 1); x.putImageData(new ImageData(d, w, h), -x0, -y0)
+  const src = c.toDataURL('image/png'), ar = c.width / c.height; c.width = c.height = 0; return { src, ar }
+}
+/** ID ছবি আসল মাপে A4 এ, মাঝে কাটার জায়গা রেখে। */
+export async function photoSheet(photo: Blob, wmm: number, hmm: number, copies: number) {
+  const mm = 300 / 25.4, W = Math.round(210 * mm), H = Math.round(297 * mm), { c, x } = canvasOf(W, H), m = await createImageBitmap(photo), gap = 4, cols = Math.floor((210 - 16 + gap) / (wmm + gap)), rows = Math.floor((297 - 16 + gap) / (hmm + gap)), n = Math.min(copies, cols * rows)
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.strokeStyle = '#bbb'; x.lineWidth = 1
+  for (let i = 0; i < n; i++) { const a = (8 + (i % cols) * (wmm + gap)) * mm, b = (8 + ((i / cols) | 0) * (hmm + gap)) * mm; x.drawImage(m, a, b, wmm * mm, hmm * mm); x.strokeRect(a, b, wmm * mm, hmm * mm) }
+  m.close(); return toBlob(c, 0.94)
 }
 
 /** কার্ডের দুই পিঠ আসল মাপে (৮৫.৬×৫৪ মিমি) এক A4 পাতায়, 300dpi। */

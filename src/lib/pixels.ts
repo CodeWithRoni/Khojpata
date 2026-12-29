@@ -56,11 +56,40 @@ export const isConvex = (q: Quad) => {
 }
 
 /** একক বর্গ -> চতুর্ভুজ projective transform (Heckbert)। */
-function squareToQuad([p0, p1, p2, p3]: Quad) {
+export function squareToQuad([p0, p1, p2, p3]: Quad) {
   const sx = p0[0] - p1[0] + p2[0] - p3[0], sy = p0[1] - p1[1] + p2[1] - p3[1]
   const dx1 = p1[0] - p2[0], dx2 = p3[0] - p2[0], dy1 = p1[1] - p2[1], dy2 = p3[1] - p2[1]
   const d = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / d, h = (dx1 * sy - sx * dy1) / d
   return [p1[0] - p0[0] + g * p1[0], p3[0] - p0[0] + h * p3[0], p0[0], p1[1] - p0[1] + g * p1[1], p3[1] - p0[1] + h * p3[1], p0[1], g, h]
+}
+
+/** উল্টো দিক: চতুর্ভুজ -> একক বর্গ। */
+export function quadToSquare(q: Quad) {
+  const [a, b, c, d, e, f, g, h] = squareToQuad(q)
+  const m = [e - f * h, c * h - b, b * f - c * e, f * g - d, a - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d]
+  return m.slice(0, 8).map(v => v / m[8])
+}
+
+/** খোলা বইয়ের ভাঁজ: মাঝামাঝি সবচেয়ে কালো দাগ। স্পষ্ট না হলে ঠিক মাঝখান। */
+export function findGutter(img: Img) {
+  const { width: w, height: h } = img, g = lumOf(img), col = new Float32Array(w)
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = 0; y < h; y++) s += g[y * w + x]; col[x] = s / h }
+  const a = Math.floor(w * 0.4), b = Math.ceil(w * 0.6); let at = w >> 1, avg = 0
+  for (let x = a; x < b; x++) { avg += col[x] / (b - a); if (col[x] < col[at]) at = x }
+  return col[at] < avg - 12 ? at / (w - 1) : 0.5
+}
+export function splitQuad(q: Quad, u: number): [Quad, Quad] {
+  const m = squareToQuad(q), at = (v: number): Pt => { const z = m[6] * u + m[7] * v + 1; return [(m[0] * u + m[1] * v + m[2]) / z, (m[3] * u + m[4] * v + m[5]) / z] }
+  const t = at(0), b = at(1); return [[q[0], t, b, q[3]], [t, q[1], q[2], b]]
+}
+
+/** উজ্জ্বলতা ও contrast, দুটোই -50..50। */
+export function adjust(img: Img, bright: number, contrast: number): Img {
+  if (!bright && !contrast) return img
+  const k = contrast >= 0 ? 1 + contrast / 25 : 1 + contrast / 70, lut = new Uint8ClampedArray(256), out = new Uint8ClampedArray(img.data.length), s = img.data
+  for (let i = 0; i < 256; i++) lut[i] = (i - 128) * k + 128 + bright * 1.6
+  for (let i = 0; i < s.length; i += 4) { out[i] = lut[s[i]]; out[i + 1] = lut[s[i + 1]]; out[i + 2] = lut[s[i + 2]]; out[i + 3] = 255 }
+  return { data: out, width: img.width, height: img.height }
 }
 
 export function warp(src: Img, quad: Quad, maxSide = 1e9): Img {

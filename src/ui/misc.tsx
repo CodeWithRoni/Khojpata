@@ -4,10 +4,10 @@ import { addPages, DAY, listDocs, getPage, purge, restore } from '../lib/db.ts'
 import { composeCard, findQuad, render } from '../lib/image.ts'
 import { FULL } from '../lib/pixels.ts'
 import { makeBackup, restoreBackup } from '../lib/export.ts'
-import { nativeScan, share } from '../lib/native.ts'
+import { canLock, isNative, nativeScan, share, unlock } from '../lib/native.ts'
 import { setSetting, settings } from '../lib/settings.ts'
 import { stamp, t } from '../lib/i18n.ts'
-import { Bar, Btn, Choice, Confirm, Empty, Pic, go, leave, oops, toast, useLive } from './kit.tsx'
+import { Bar, Btn, Choice, Confirm, Empty, Pic, Switch, go, leave, oops, toast, useLive } from './kit.tsx'
 
 export function CardView() {
   const [side, setSide] = useState<(Blob | null)[]>([null, null]), [urls, setUrls] = useState(['', '']), [busy, setBusy] = useState(false), at = useRef(0), cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null)
@@ -32,7 +32,8 @@ export function SettingsView() {
     <Choice label={t('language')} value={s.lang} options={[['bn', 'বাংলা'], ['en', 'English']]} onPick={lang => setSetting({ lang })} />
     <Choice label={t('theme')} value={s.theme} options={[['system', t('system')], ['light', t('light')], ['dark', t('dark')]]} onPick={theme => setSetting({ theme })} />
     <Choice label={t('ocrLang')} value={s.ocrLang} options={[['ben+eng', t('both')], ['eng', t('engOnly')]]} onPick={ocrLang => setSetting({ ocrLang })} />
-    <label class="switch"><span><b>{t('autoOcr')}</b><small>{t('autoOcrHint')}</small></span><input type="checkbox" role="switch" checked={s.autoOcr} onChange={e => setSetting({ autoOcr: e.currentTarget.checked })} /></label>
+    <Switch label={t('autoOcr')} hint={t('autoOcrHint')} on={s.autoOcr} onChange={autoOcr => setSetting({ autoOcr })} />
+    {isNative && <Switch label={t('lock')} hint={t('lockHint')} on={s.lock} onChange={v => void (async () => { if (v && !(await canLock())) return toast(t('lockNo')); if (await unlock(t('unlock'))) setSetting({ lock: v }) })()} />}
     <section><p class="muted">{t('backupHint')}</p><div class="row wrap"><Btn disabled={busy} onClick={() => run(async () => { await share([await makeBackup()]); setSetting({ backupAsk: Date.now() }) }, oops)}>{t('backup')}</Btn><Btn disabled={busy} onClick={() => file.current?.click()}>{t('restoreB')}</Btn></div>
       <input ref={file} data-testid="restore" type="file" accept=".zip,application/zip" hidden onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void run(async () => toast(t('restored', { n: await restoreBackup(f) })), () => toast(t('badBackup'))) }} /></section>
     <button type="button" class="link" onClick={() => go('/trash')}><span>{t('trash')}</span><ChevronRight size={20} aria-hidden="true" /></button>
@@ -47,4 +48,11 @@ export function TrashView() {
   return <><Bar title={t('trash')} back={() => leave('/settings')} /><main><p class="muted pad">{t('trashHint')}</p>
     {live && (live.length ? <ul class="docs">{live.map(({ d, p }) => <li key={d.id}><div class="doc"><span class="thumb">{p && <Pic id={p.id} kind="thumb" rev={p.rev} alt="" />}</span><span class="meta"><b>{d.title}</b><small>{t('daysLeft', { n: Math.max(0, Math.ceil(30 - (Date.now() - d.deletedAt!) / DAY)) })}</small><span class="row wrap"><Btn onClick={() => void restore([d.id]).catch(oops)}>{t('restore')}</Btn><Btn onClick={() => setAsk(d)}>{t('forever')}</Btn></span></span></div></li>)}</ul> : <Empty title={t('trashEmpty')} />)}</main>
     {ask && <Confirm title={t('forever')} body={t('foreverBody', { t: ask.title })} action={t('forever')} onClose={() => setAsk(null)} onYes={() => void purge([ask.id]).catch(oops)} />}</>
+}
+
+/** ফোনের screen lock পরে তুলে দিলে আটকে না গিয়ে খুলে যায়। */
+export function LockView({ onOpen }: { onOpen: () => void }) {
+  const go = async () => { if (!(await canLock()) || await unlock(t('unlock'))) onOpen() }
+  useEffect(() => { void go() }, [])
+  return <main class="locked"><Empty title={t('locked')}><Btn kind="primary" onClick={go}>{t('unlock')}</Btn></Empty></main>
 }

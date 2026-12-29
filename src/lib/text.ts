@@ -30,3 +30,6 @@ export const titleFrom = (text: string) => {
 
 export const safeFileName = (s: string) =>
   s.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 60).trim() || 'document'
+
+/** PDF password এ শুধু English অক্ষর, সংখ্যা ও চিহ্ন; বাংলা সব reader এ এক রকম কাজ করে না। */
+export const okPassword = (s: string) => /^[\x21-\x7e]{4,64}$/.test(s)

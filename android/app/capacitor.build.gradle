@@ -8,10 +8,13 @@ android {
 }
 
 dependencies {
+    implementation project(':aparajita-capacitor-biometric-auth')
+    implementation project(':capacitor-mlkit-barcode-scanning')
     implementation project(':capacitor-mlkit-document-scanner')
     implementation project(':capacitor-app')
     implementation project(':capacitor-filesystem')
     implementation project(':capacitor-share')
+    implementation project(':capgo-capacitor-printer')
 
 }
 

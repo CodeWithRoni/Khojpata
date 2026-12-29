@@ -34,6 +34,10 @@ export function Prompt({ title, label, value = '', action, onYes, onClose }: { t
 }
 export const Choice = <T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) =>
   <fieldset class="choice"><legend>{label}</legend><div>{options.map(([v, n]) => <label key={v}><input type="radio" name={label} checked={v === value} onChange={() => onPick(v)} /><span>{n}</span></label>)}</div></fieldset>
+export const Slide = ({ label, value, min = -50, max = 50, step = 1, onChange }: { label: string; value: number; min?: number; max?: number; step?: number; onChange: (v: number) => void }) =>
+  <label class="slide"><span>{label}</span><input type="range" min={min} max={max} step={step} value={value} onInput={e => onChange(+e.currentTarget.value)} /></label>
+export const Switch = ({ label, hint, on, disabled, onChange }: { label: string; hint?: string; on: boolean; disabled?: boolean; onChange: (v: boolean) => void }) =>
+  <label class="switch"><span><b>{label}</b>{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={e => { const v = e.currentTarget.checked; e.currentTarget.checked = on; onChange(v) }} /></label>
 export const Empty = ({ title, body, children }: { title: string; body?: string; children?: ComponentChildren }) => <div class="empty"><h2>{title}</h2>{body && <p>{body}</p>}{children}</div>
 export const Bar = ({ title, back, children }: { title: ComponentChildren; back?: () => void; children?: ComponentChildren }) => {
   return <header class="bar">{back && <Btn icon={BackIcon} label={t('back')} onClick={back} />}<h1>{title}</h1>{children}</header>

@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { PDFDocument } from 'pdf-lib'
+import { PDFDocument } from '@cantoo/pdf-lib'
 import { test, expect, photo, add, axe, shot } from './helpers.ts'
 const btn = (p: any, name: string | RegExp, exact = true) => p.getByRole('button', { name, exact })
 const dlg = (p: any, name: string) => p.getByRole('dialog').getByRole('button', { name, exact: true })
 const noOcr = (page: any) => page.addInitScript(() => { if (!localStorage.settings) localStorage.settings = JSON.stringify({ autoOcr: false }) })
+const openText = async (page: any) => { await btn(page, 'পাতা ১').click(); await btn(page, 'লেখা').click() }
 const pdfOf = async (page: any) => { await btn(page, 'শেয়ার').click(); await expect(page.getByText(/^তৈরি:/)).toBeVisible(); const d = page.waitForEvent('download'); await btn(page, 'নামিয়ে রাখুন').click(); const f = await d; return { name: f.suggestedFilename(), pdf: await PDFDocument.load(readFileSync(await f.path())) } }
 
 test('F01-H1/F05-H1/F07-H1 কাগজ তোলা, কাটা, OCR, খোঁজা', async ({ page }) => {
@@ -12,9 +13,9 @@ test('F01-H1/F05-H1/F07-H1 কাগজ তোলা, কাটা, OCR, খো�
   await page.getByTestId('camera').setInputFiles(f); await expect(page).toHaveURL(/#\/d\//)
   await expect(page.getByRole('listitem')).toHaveCount(1); await expect(page.getByText('কিনারা দেখুন')).toHaveCount(0)
   await axe(page); await shot(page, 'S04')
-  await btn(page, 'পাতা ১: লেখা').click(); const ta = page.getByRole('textbox', { name: 'লেখা' })
+  await openText(page); const ta = page.getByRole('textbox', { name: 'লেখা' })
   await expect(ta).toBeVisible({ timeout: 60000 }); expect(await ta.inputValue()).toContain('গ্রাহকের নাম'); expect(await ta.inputValue()).toContain('রহিম উদ্দিন')
-  await axe(page); await shot(page, 'S08'); await btn(page, 'ফিরে যান').click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('বিদ্যুৎ বিল'); await btn(page, 'পাতা ১: লেখা').click(); await expect(ta).toBeVisible()
+  await axe(page); await shot(page, 'S08'); await btn(page, 'ফিরে যান').click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('বিদ্যুৎ বিল'); await openText(page); await expect(ta).toBeVisible()
   await ta.fill('আমার বদলানো লেখা'); await btn(page, 'সেভ করুন').click(); await expect(btn(page, 'সেভ করুন')).toBeDisabled()
   await page.reload(); await expect(ta).toHaveValue('আমার বদলানো লেখা')
   await page.goto('/#/'); await page.getByRole('searchbox').fill('বদলানো'); await expect(page.locator('button.doc')).toHaveCount(1); await expect(page.locator('button.doc em')).toContainText('বদলানো'); await shot(page, 'S07')
@@ -31,14 +32,13 @@ test('F03 filter, ঘোরানো, কিনারা, সাজানো, �
   await noOcr(page); await page.goto('/'); await add(page, [await photo(page, 'প্রথম'), await photo(page, 'দ্বিতীয়', { w: 700, h: 500 })])
   const src = () => page.locator('.sheetpic img').first(), ratio = () => src().evaluate((i: HTMLImageElement) => i.naturalWidth / i.naturalHeight)
   await expect(src()).toBeVisible(); expect(await ratio()).toBeLessThan(1)
-  await btn(page, 'পাতা ১, ঠিক করুন').click(); await expect(page.locator('.fchip img')).toHaveCount(5); await btn(page, 'সাদাকালো').click(); await btn(page, 'ঘোরান').click(); await expect(page.locator('.stage>img')).toBeVisible(); await axe(page); await shot(page, 'S03-look')
+  await btn(page, 'পাতা ১').click(); await axe(page); await shot(page, 'S04-page'); await btn(page, 'কাটুন, রং').click(); await expect(page.locator('.fchip img')).toHaveCount(5); await btn(page, 'সাদাকালো').click(); await btn(page, 'ঘোরান').click(); await page.getByLabel('স্পষ্টতা').fill('20'); await expect(page.locator('.stage>img')).toBeVisible(); await axe(page); await shot(page, 'S03-look')
   await btn(page, 'কিনারা').click(); const h = btn(page, /কোণ ১/, false); await expect(h).toBeVisible(); await shot(page, 'S03-crop'); await axe(page)
   const b0 = (await h.boundingBox())!; await page.mouse.move(b0.x + 24, b0.y + 24); await page.mouse.down(); await page.mouse.move(b0.x + 54, b0.y + 54, { steps: 4 }); await page.mouse.up()
   const b1 = (await h.boundingBox())!; expect(b1.x - b0.x).toBeGreaterThan(20); await h.focus(); await page.keyboard.press('ArrowRight'); expect((await h.boundingBox())!.x).toBeGreaterThan(b1.x)
-  await btn(page, 'সেভ করুন').click(); await expect(page).toHaveURL(/#\/d\/[\w-]+$/); await expect.poll(ratio).toBeGreaterThan(1)
-  await btn(page, 'পাতা ১: পরে সরান').click(); await expect.poll(async () => page.locator('.sheetpic img').nth(1).evaluate((i: HTMLImageElement) => i.naturalWidth > i.naturalHeight)).toBe(true)
-  await btn(page, 'পাতা ২: মুছুন').click(); await dlg(page, 'মুছুন').click(); await expect(page.locator('.pages li')).toHaveCount(1)
-  await btn(page, 'পাতা ১: মুছুন').click(); await expect(page.getByText('এটাই শেষ পাতা')).toBeVisible(); await expect(page.locator('.pages li')).toHaveCount(1)
+  await btn(page, 'সেভ করুন').click(); await expect(page).toHaveURL(/\/p\/[\w-]+$/); const one = () => page.locator('.one img').evaluate((i: HTMLImageElement) => i.naturalWidth / i.naturalHeight); await expect.poll(one).toBeGreaterThan(1)
+  await btn(page, 'পরের পাতা').click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('পাতা ২'); await btn(page, 'ঘোরান').click(); await expect.poll(one).toBeLessThan(1)
+  await btn(page, 'আবার তুলুন').click(); await page.getByTestId('camera').setInputFiles(await photo(page, 'নতুন', { w: 760, h: 300 })); await expect.poll(one).toBeGreaterThan(1.8)
 })
 test('F04 PDF আর JPG, watermark নেই, নাম নিরাপদ', async ({ page }) => {
   await noOcr(page); await page.goto('/'); await add(page, [await photo(page, 'ক'), await photo(page, 'খ', { w: 760, h: 420 })])
@@ -85,12 +85,12 @@ test('English, dark, বড় লেখা, লম্বা নাম, ভু�
   await page.goto('/#/d/nope'); await expect(page.getByText('Paper not found')).toBeVisible()
 })
 test('OCR চলার মাঝে reload করলে আবার শুরু হয়', async ({ page }) => {
-  await page.goto('/'); await add(page, [await photo(page, 'রহিম উদ্দিন\nমোট টাকা')]); await page.reload(); await btn(page, 'পাতা ১: লেখা').click(); await expect(page.getByRole('textbox', { name: 'লেখা' })).toHaveValue(/টাকা/, { timeout: 60000 })
+  await page.goto('/'); await add(page, [await photo(page, 'রহিম উদ্দিন\nমোট টাকা')]); await page.reload(); await openText(page); await expect(page.getByRole('textbox', { name: 'লেখা' })).toHaveValue(/টাকা/, { timeout: 60000 })
 })
 test('নিজে দেওয়া নাম OCR বদলায় না; ১০ কাগজে ব্যাকআপের কথা', async ({ page }) => {
   await noOcr(page); await page.goto('/'); const f = await photo(page, 'বিদ্যুৎ বিল\nমোট টাকা')
   await add(page, [f]); await btn(page, /নাম বদলান/, false).click(); await page.getByLabel('কাগজের নাম', { exact: true }).fill('আমার নাম'); await btn(page, 'সেভ করুন').click()
-  await btn(page, 'পাতা ১: লেখা').click(); await btn(page, 'লেখা পড়ুন').click(); await expect(page.getByRole('textbox', { name: 'লেখা' })).toBeVisible({ timeout: 60000 }); await btn(page, 'ফিরে যান').click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('আমার নাম')
+  await openText(page); await btn(page, 'লেখা পড়ুন').click(); await expect(page.getByRole('textbox', { name: 'লেখা' })).toBeVisible({ timeout: 60000 }); await btn(page, 'ফিরে যান').click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('আমার নাম')
   await page.goto('/#/'); await expect(btn(page, 'ব্যাকআপ নিন')).toHaveCount(0)
   for (let i = 0; i < 9; i++) { await add(page, [f]); await page.goto('/#/'); await expect(page.locator('button.doc')).toHaveCount(i + 2) }
   await expect(btn(page, 'ব্যাকআপ নিন')).toBeVisible(); await axe(page); await btn(page, 'পরে').click(); await expect(btn(page, 'ব্যাকআপ নিন')).toHaveCount(0); await page.reload(); await expect(page.locator('button.doc')).toHaveCount(10); await expect(btn(page, 'ব্যাকআপ নিন')).toHaveCount(0)

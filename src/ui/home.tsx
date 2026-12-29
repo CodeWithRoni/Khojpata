@@ -1,18 +1,19 @@
 import { useMemo, useRef, useState } from 'preact/hooks'
-import { Camera, CheckSquare, Folder as FolderIcon, FolderInput, FolderPlus, IdCard, Images, Merge, MoreVertical, Settings as Gear, Trash2, X, ArrowUpDown, Check } from 'lucide-preact'
+import { Camera, CheckSquare, Folder as FolderIcon, FolderInput, FolderPlus, Images, Merge, MoreVertical, Settings as Gear, Trash2, Wrench, X, ArrowUpDown, Check } from 'lucide-preact'
 import { DAY, addFolder, allPages, deleteFolder, listDocs, listFolders, merge, patchDoc, renameFolder, restore, trash, type Doc } from '../lib/db.ts'
 import { matches, snippet } from '../lib/text.ts'
 import { setSetting, settings } from '../lib/settings.ts'
 import { date, t } from '../lib/i18n.ts'
 import { Bar, Btn, Choice, Confirm, Empty, Pic, Prompt, Sheet, go, oops, toast, useLive } from './kit.tsx'
 import { useCapture } from './capture.tsx'
+import { ToolSheet, usePdf } from './tools.tsx'
 
 let kept = { q: '', y: 0 } // কাগজ খুলে ফিরে এলে খোঁজা থেকে যায়
 export function Home({ folderId }: { folderId: string | null }) {
   const live = useLive(async () => ({ docs: (await listDocs()).filter(d => !d.deletedAt), folders: await listFolders(), pages: new Map((await allPages()).map(p => [p.id, p])) }), [])?.v
   const [q, setQ] = useState(folderId ? '' : kept.q), [tag, setTag] = useState(''), [sel, setSel] = useState<string[] | null>(null)
-  const [dlg, setDlg] = useState<'' | 'folder' | 'sort' | 'move' | 'merge' | 'more' | 'rename' | 'delFolder'>('')
-  const cap = useCapture(null, folderId), hold = useRef(0), held = useRef(false), sort = settings.value.sort
+  const [dlg, setDlg] = useState<'' | 'folder' | 'sort' | 'move' | 'merge' | 'tools' | 'more' | 'rename' | 'delFolder'>('')
+  const cap = useCapture(null, folderId), pdf = usePdf(folderId), hold = useRef(0), held = useRef(false), sort = settings.value.sort
   if (!folderId) kept.q = q
   const folder = live?.folders.find(f => f.id === folderId)
   const tags = useMemo(() => [...new Set(live?.docs.flatMap(d => d.tags) ?? [])].sort((a, b) => a.localeCompare(b, 'bn')), [live])
@@ -53,9 +54,10 @@ export function Home({ folderId }: { folderId: string | null }) {
         })}</ul>
           : q.trim() ? <Empty title={t('noResult', { q: q.trim() })} body={t('noResultBody')} /> : folderId ? <Empty title={t('emptyFolder')} body={t('emptyFolderBody')} /> : !live.docs.length ? <Empty title={t('emptyTitle')} body={t('emptyBody')} /> : null}
     </main>
-    {cap.inputs}
+    {cap.inputs}{pdf.ui}
+    {dlg === 'tools' && <ToolSheet onClose={() => setDlg('')} onPdf={pdf.pick} />}
     {sel ? <nav class="dock"><Btn icon={FolderInput} disabled={!picked.length} onClick={() => setDlg('move')}>{t('move')}</Btn><Btn icon={Merge} disabled={picked.length < 2} onClick={() => setDlg('merge')}>{t('merge')}</Btn><Btn icon={Trash2} disabled={!picked.length} onClick={remove}>{t('del')}</Btn></nav>
-      : <nav class="dock"><Btn icon={Images} disabled={cap.busy} onClick={cap.pick}>{t('gallery')}</Btn><Btn icon={Camera} kind="primary" class="fab" disabled={cap.busy} onClick={cap.scan}>{t('scan')}</Btn><Btn icon={IdCard} disabled={cap.busy} onClick={() => go('/card')}>{t('idcard')}</Btn></nav>}
+      : <nav class="dock"><Btn icon={Images} disabled={cap.busy} onClick={cap.pick}>{t('gallery')}</Btn><Btn icon={Camera} kind="primary" class="fab" disabled={cap.busy} onClick={cap.scan}>{t('scan')}</Btn><Btn icon={Wrench} disabled={cap.busy || pdf.busy} onClick={() => setDlg('tools')}>{t('tools')}</Btn></nav>}
     {dlg === 'folder' && <Prompt title={t('newFolder')} label={t('folderName')} action={t('create')} onClose={() => setDlg('')} onYes={n => void addFolder(n).catch(oops)} />}
     {dlg === 'sort' && <Sheet title={t('sort')} onClose={() => setDlg('')}><Choice label={t('sort')} value={sort} options={[['updated', t('updated')], ['created', t('created')], ['title', t('byTitle')]]} onPick={v => { setSetting({ sort: v }); setDlg('') }} /></Sheet>}
     {dlg === 'move' && <Sheet title={t('move')} onClose={() => setDlg('')}><div class="menu">

@@ -2,6 +2,16 @@
 
 অফলাইন ডকুমেন্ট স্ক্যানার। কাগজের ছবি → কিনারা কাটা → পরিষ্কার PDF/JPG, বাংলা + English OCR, লেখার ভেতরে খোঁজা। Account, বিজ্ঞাপন, watermark বা server নেই।
 
+## কী কী পারে
+
+- **স্ক্যান:** Google scanner বা camera/gallery, আইডি কার্ড, খোলা বই দুই ভাগ, পাসপোর্ট ছবি, QR, PDF আনা
+- **পাতা:** কাটা, ৫ রকম রং, উজ্জ্বলতা, ঘোরানো, আবার তোলা; অনেক পাতায় একসাথে; টেনে সাজানো; আলাদা কাগজ
+- **লেখা ও সই:** লেখা, সই, কলম, হাইলাইট, তথ্য ঢাকা
+- **শেয়ার:** PDF/JPG, কপিতে জলছাপ, AES-256 পাসওয়ার্ড, প্রিন্ট
+- **নিরাপত্তা:** ফোনের আঙুলের ছাপ বা PIN দিয়ে app তালা
+
+তালা শুধু app খোলা আটকায়, ভেতরের ফাইল আলাদা করে encrypt করে না।
+
 ## চালানো (Node 24+)
 
     npm ci
@@ -22,4 +32,4 @@ GitHub এ push করলে **Actions → Build APK** থেকে `khojpata-de
 
 ## Licence
 
-ব্যবহৃত: Tesseract.js ও tessdata (Apache-2.0), Noto Sans Bengali (OFL), Lucide (ISC), pdf-lib, Preact, Capacitor (MIT)। Google এর document scanner Play services এর অংশ।
+ব্যবহৃত: Tesseract.js ও tessdata (Apache-2.0), Noto Sans Bengali (OFL), Lucide (ISC), @cantoo/pdf-lib, Preact, Capacitor, biometric-auth (MIT), PDF.js, jsQR (Apache-2.0), capacitor-printer (MPL-2.0)। Google এর document scanner Play services এর অংশ।
