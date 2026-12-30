@@ -4,6 +4,7 @@ import { addSig, deleteSig, editPage, getBlob, getPage, listSigs } from '../lib/
 import { inkOnly, render, trimInk } from '../lib/image.ts'
 import { centre, drawMarks, extent, prepare, shift, spin, zoom, type Mark } from '../lib/marks.ts'
 import type { Pt } from '../lib/pixels.ts'
+import { buzz } from '../lib/native.ts'
 import { settings } from '../lib/settings.ts'
 import { date, t } from '../lib/i18n.ts'
 import { Bar, Btn, Choice, Confirm, Sheet, leave, oops, toast, useLive } from './kit.tsx'
@@ -44,12 +45,12 @@ export function MarkView({ docId, id }: { docId: string; id: string }) {
   }
   const drop = (i: number) => { push(marks.filter((_, j) => j !== i)); setSel(-1) }
   const undo = () => { const p = past.current.pop(); if (p) { setMarks(p); setSel(-1) } tick(n => n + 1) }
-  const save = async () => { if (busy) return; setBusy(true); try { await editPage(id, { marks }, settings.value.autoOcr); leave(`/d/${docId}/p/${id}`) } catch { oops(); setBusy(false) } }
+  const save = async () => { if (busy) return; setBusy(true); try { await editPage(id, { marks }, settings.value.autoOcr); buzz(); leave(`/d/${docId}/p/${id}`) } catch { oops(); setBusy(false) } }
   const back = () => past.current.length ? setDlg('leave') : leave(`/d/${docId}/p/${id}`), W = base?.width ?? 1, H = base?.height ?? 1, x = cv.current?.getContext('2d'), s = marks[sel]
   const frame = (m: Mark) => { if (m.t === 'hide') { const a = m.pts.map(p => p[0]), b = m.pts.map(p => p[1]), x0 = Math.min(...a), y0 = Math.min(...b); return { left: x0, top: y0, w: Math.max(...a) - x0, h: Math.max(...b) - y0, rot: 0 } } if (m.t === 'pen' || !x) return null; const [w, h] = extent(x, m, W); return { left: m.x - w / W / 2, top: m.y - h / H / 2, w: w / W, h: h / H, rot: m.rot } }
   const T = ({ k, icon, label }: { k: Tool; icon: any; label: string }) => <Btn icon={icon} aria-pressed={tool === k} onClick={() => { setTool(k); setSel(-1) }}>{label}</Btn>
   return <><Bar title={t('write')} back={back}><Btn icon={Undo2} label={t('undoStep')} disabled={!past.current.length || busy} onClick={undo} /><Btn kind="primary" disabled={busy || !base || !past.current.length} onClick={save}>{t('save')}</Btn></Bar>
-    <main class="edit marking"><div class="stage"><div class={`paper ${tool === 'move' ? '' : 'drawing'}`} ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><canvas ref={cv} role="img" aria-label={t('image')} />
+    <main class="edit marking" data-wait={base ? undefined : ''}><div class="stage"><div class={`paper ${tool === 'move' ? '' : 'drawing'}`} ref={box} data-hero={id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><canvas ref={cv} role="img" aria-label={t('image')} />
       {base && marks.map((m, i) => { const f = frame(m); return f && <button type="button" key={i} class={`mk ${sel === i ? 'on' : ''}`} style={{ left: `${f.left * 100}%`, top: `${f.top * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%`, transform: `rotate(${f.rot}deg)` }} aria-label={t('itemKeys', { t: m.t === 'text' ? m.text : t(m.t === 'hide' ? 'boxOn' : 'sigOn') })} onKeyDown={e => key(i, e)} onFocus={() => setSel(i)} onPointerDown={grab(i, 'drag')}>{sel === i && <span class="knob" onPointerDown={grab(i, 'grab')} />}</button> })}</div></div>
       <div class="opts">{s && tool === 'move' ? <><Btn icon={Minus} onClick={() => swap(sel, zoom(s, 1 / 1.15))}>{t('smaller')}</Btn><Btn icon={Plus} onClick={() => swap(sel, zoom(s, 1.15))}>{t('bigger')}</Btn>{s.t !== 'hide' && <Btn icon={RotateCw} onClick={() => swap(sel, spin(s, 15))}>{t('rotate')}</Btn>}<Btn icon={Trash2} onClick={() => drop(sel)}>{t('del')}</Btn></>
         : tool === 'hide' ? <><p class="muted">{t('hideHint')}</p><Btn icon={Square} onClick={() => add(hideAt([0.3, 0.46], [0.7, 0.54]))}>{t('addBox')}</Btn></>

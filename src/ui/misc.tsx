@@ -7,7 +7,7 @@ import { makeBackup, restoreBackup } from '../lib/export.ts'
 import { canLock, isNative, nativeScan, share, unlock } from '../lib/native.ts'
 import { setSetting, settings } from '../lib/settings.ts'
 import { stamp, t } from '../lib/i18n.ts'
-import { Bar, Btn, Choice, Confirm, Empty, Pic, Switch, go, leave, oops, toast, useLive } from './kit.tsx'
+import { Bar, Btn, Choice, Confirm, Empty, Pic, Switch, go, leave, swapTo, oops, toast, useLive } from './kit.tsx'
 
 export function CardView() {
   const [side, setSide] = useState<(Blob | null)[]>([null, null]), [urls, setUrls] = useState(['', '']), [busy, setBusy] = useState(false), at = useRef(0), cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null)
@@ -16,7 +16,7 @@ export function CardView() {
   const picked = async (e: Event) => { const i = e.currentTarget as HTMLInputElement, f = i.files?.[0]; i.value = ''; if (!f) return; setBusy(true)
     try { const q = await findQuad(f); put([(await render(f, { quad: q ?? FULL, rotation: 0, filter: 'original' }, 1600)).blob]) } catch { toast(t('badImages', { n: 1 })) } finally { setBusy(false) } }
   const take = async (i: number) => { at.current = i; const r = await nativeScan(side[0] || side[1] ? 1 : 2); r ? r.length && put(r) : cam.current?.click() }
-  const make = async () => { if (busy) return; setBusy(true); try { const r = await addPages({ title: t('cardTitle', { d: stamp() }), folderId: null }, [await composeCard(side[0]!, side[1]!)], { crop: false, ocr: settings.value.autoOcr }); if (!r.docId) throw 0; location.replace(`#/d/${r.docId}`) } catch { oops(); setBusy(false) } }
+  const make = async () => { if (busy) return; setBusy(true); try { const r = await addPages({ title: t('cardTitle', { d: stamp() }), folderId: null }, [await composeCard(side[0]!, side[1]!)], { crop: false, ocr: settings.value.autoOcr }); if (!r.docId) throw 0; swapTo(`/d/${r.docId}`, 'push') } catch { oops(); setBusy(false) } }
   const both = side[0] && side[1]
   return <><Bar title={t('idcard')} back={() => leave()} /><main class="card pad"><p>{t('cardHint')}</p>
     {[0, 1].map(i => <section><h2>{t(i ? 'backSide' : 'front')}</h2><div class="slot">{urls[i] ? <img src={urls[i]} alt={t(i ? 'backSide' : 'front')} /> : <span>{t(i ? 'backSide' : 'front')}</span>}</div>
@@ -46,7 +46,7 @@ export const PrivacyView = () => <><Bar title={t('privacy')} back={() => leave('
 export function TrashView() {
   const live = useLive(async () => Promise.all((await listDocs()).filter(d => d.deletedAt).sort((a, b) => b.deletedAt! - a.deletedAt!).map(async d => ({ d, p: await getPage(d.pageIds[0]) }))), [])?.v, [ask, setAsk] = useState<{ id: string; title: string } | null>(null)
   return <><Bar title={t('trash')} back={() => leave('/settings')} /><main><p class="muted pad">{t('trashHint')}</p>
-    {live && (live.length ? <ul class="docs">{live.map(({ d, p }) => <li key={d.id}><div class="doc"><span class="thumb">{p && <Pic id={p.id} kind="thumb" rev={p.rev} alt="" />}</span><span class="meta"><b>{d.title}</b><small>{t('daysLeft', { n: Math.max(0, Math.ceil(30 - (Date.now() - d.deletedAt!) / DAY)) })}</small><span class="row wrap"><Btn onClick={() => void restore([d.id]).catch(oops)}>{t('restore')}</Btn><Btn onClick={() => setAsk(d)}>{t('forever')}</Btn></span></span></div></li>)}</ul> : <Empty title={t('trashEmpty')} />)}</main>
+    {live && (live.length ? <ul class="docs">{live.map(({ d, p }) => <li key={d.id}><div class="doc"><span class="thumb"><span class="leaf">{p && <Pic id={p.id} kind="thumb" rev={p.rev} alt="" />}</span></span><span class="meta"><b>{d.title}</b><small>{t('daysLeft', { n: Math.max(0, Math.ceil(30 - (Date.now() - d.deletedAt!) / DAY)) })}</small><span class="row wrap"><Btn onClick={() => void restore([d.id]).catch(oops)}>{t('restore')}</Btn><Btn onClick={() => setAsk(d)}>{t('forever')}</Btn></span></span></div></li>)}</ul> : <Empty title={t('trashEmpty')} art />)}</main>
     {ask && <Confirm title={t('forever')} body={t('foreverBody', { t: ask.title })} action={t('forever')} onClose={() => setAsk(null)} onYes={() => void purge([ask.id]).catch(oops)} />}</>
 }
 

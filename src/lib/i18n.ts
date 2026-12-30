@@ -40,6 +40,7 @@ const S = {
   photoHint: ['টেনে মুখ মাঝখানে আনুন। মাপ আর পেছনের রং যেখানে জমা দেবেন তাদের নিয়মে মিলিয়ে নিন।', 'Drag to centre the face. Check the size and background your office asks for.'], pickPhoto: ['ছবি বাছুন', 'Choose photo'], mm: ['মাপ (মিমি)', 'Size (mm)'], zoomL: ['কাছে আনুন', 'Zoom'], copies: ['কয় কপি', 'Copies'], frame: ['ছবি সরান, তীর বোতামে', 'Move photo with arrow keys'], photoTitle: ['পাসপোর্ট ছবি {d}', 'ID photo {d}'],
   codeHint: ['কোডের ওপর camera ধরুন, বা কোডের ছবি বাছুন।', 'Point the camera at a code, or choose a photo of one.'], codeNone: ['এই ছবিতে QR কোড পাওয়া যায়নি। কাছ থেকে সোজা করে তুলুন।', 'No QR code found. Take it closer and straight on.'], codeGot: ['কোডে যা আছে', 'Inside the code'], openLink: ['লিংক খুলুন', 'Open link'], linkQ: ['এই লিংক খুলবেন?', 'Open this link?'],
   lock: ['App খুলতে তালা', 'Lock the app'], lockHint: ['ফোনের আঙুলের ছাপ বা PIN দিয়ে খুলবে। এক মিনিটের বেশি বাইরে থাকলে আবার চাইবে।', "Opens with your phone's fingerprint or PIN. Asks again after a minute away."], lockNo: ['আগে ফোনের নিজের screen lock চালু করুন', 'Set up a screen lock on your phone first'], locked: ['তালা দেওয়া', 'Locked'], unlock: ['তালা খুলুন', 'Unlock'],
+  asGrid: ['বড় পাতা', 'Large'], asList: ['তালিকা', 'List'], viewAs: ['কীভাবে দেখাবে', 'Show as'],
   offline: ['সব কাগজ এই ফোনেই থাকে। কোথাও পাঠানো হয় না।', 'Papers stay on this phone. Nothing is uploaded.'], loading: ['খুলছে…', 'Opening…'], grab: ['লেখা কপি', 'Copy text'],
 } satisfies Record<string, [string, string]>
 export type Key = keyof typeof S

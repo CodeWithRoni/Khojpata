@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { Camera, Copy, Images, LayoutGrid, Pencil, Printer, ScanText, Share2, Tag, Trash2, X } from 'lucide-preact'
 import { getDoc, getPage, getPages, patchDoc, patchPage, restore, trash, type Doc as D } from '../lib/db.ts'
 import { makeJpgs, makePdf, type PageSize, type Quality } from '../lib/export.ts'
@@ -7,14 +7,16 @@ import { requestOcr } from '../lib/ocr.ts'
 import { okPassword } from '../lib/text.ts'
 import { bytes, date, t } from '../lib/i18n.ts'
 import { Bar, Btn, Choice, Confirm, Empty, Pic, Prompt, Sheet, Switch, go, leave, oops, toast, useLive } from './kit.tsx'
+import { useFlip } from './motion.ts'
 import { useCapture } from './capture.tsx'
 
 export const Gone = () => <><Bar title="" back={() => go('/')} /><main><Empty title={t('gone')} body={t('goneBody')}><Btn kind="primary" onClick={() => go('/')}>{t('home')}</Btn></Empty></main></>
 
 export function DocView({ id }: { id: string }) {
   const live = useLive(async () => { const d = await getDoc(id); return d && !d.deletedAt ? { d, pages: await getPages(d) } : null }, [id])
-  const [dlg, setDlg] = useState<'' | 'name' | 'share' | 'tags'>(''), cap = useCapture(id, null)
-  if (!live) return <><Bar title={t('loading')} back={() => leave()} /><main /></>
+  const [dlg, setDlg] = useState<'' | 'name' | 'share' | 'tags'>(''), cap = useCapture(id, null), list = useRef<HTMLElement>(null)
+  useFlip(list, live?.v ? live.v.pages.map(p => p.id).join() : '')
+  if (!live) return <><Bar title={t('loading')} back={() => leave()} /><main data-wait /></>
   if (!live.v) return <Gone />
   const { d, pages } = live.v
   const remove = () => { go('/'); trash([id]).then(() => toast(t('trashed', { n: 1 }), t('undo'), () => void restore([id])), oops) }
@@ -22,10 +24,10 @@ export function DocView({ id }: { id: string }) {
     <Bar title={<button type="button" class="name" onClick={() => setDlg('name')} aria-label={`${d.title}, ${t('rename')}`}><span>{d.title}</span><Pencil size={16} aria-hidden="true" /></button>} back={() => leave()}>
       <Btn icon={Tag} label={t('tags')} onClick={() => setDlg('tags')} /><Btn icon={Trash2} label={t('del')} onClick={remove} /></Bar>
     <main>
-      {!!d.tags.length && <p class="tg pad">{d.tags.join(' · ')}</p>}
-      <ol class="pages">{pages.map((p, i) => <li key={p.id}>
-        <button type="button" class="sheetpic" aria-label={t('page', { n: i + 1 }) + (p.needsCheck ? `, ${t('check')}` : '')} onClick={() => go(`/d/${id}/${p.needsCheck ? 'e' : 'p'}/${p.id}`)}><Pic id={p.id} kind="view" rev={p.rev} alt="" />{p.needsCheck && <span class="flag">{t('check')}</span>}</button>
-        <p class="no">{t('page', { n: i + 1 })}{(p.ocr === 'pending' || p.ocr === 'running') && ` · ${t('reading')}`}</p>
+      {!!d.tags.length && <p class="tg pad">{d.tags.map(x => <span>{x}</span>)}</p>}
+      <ol class="pages" ref={list as any}>{pages.map((p, i) => <li key={p.id} data-k={p.id}>
+        <button type="button" class="sheetpic" data-hero={p.id} aria-label={t('page', { n: i + 1 }) + (p.needsCheck ? `, ${t('check')}` : '')} onClick={() => go(`/d/${id}/${p.needsCheck ? 'e' : 'p'}/${p.id}`)}><Pic id={p.id} kind="view" rev={p.rev} alt="" />{p.ocr === 'running' && <i class="scanline" />}{p.needsCheck && <span class="flag">{t('check')}</span>}</button>
+        <p class="no"><b>{t('page', { n: i + 1 })}</b>{(p.ocr === 'pending' || p.ocr === 'running') && <span>{t('reading')}</span>}</p>
       </li>)}</ol>
     </main>
     {cap.inputs}
@@ -72,7 +74,7 @@ function Export({ doc, onClose }: { doc: D; onClose: () => void }) {
 /** পাতার "লেখা" tab। */
 export function TextPane({ id }: { id: string }) {
   const live = useLive(() => getPage(id), [id]), [draft, setDraft] = useState<string | null>(null), [ask, setAsk] = useState(false)
-  const p = live?.v; if (!p) return <main />
+  const p = live?.v; if (!p) return <main data-wait />
   const val = draft ?? p.text, dirty = draft !== null && draft !== p.text, wait = p.ocr === 'pending' || p.ocr === 'running'
   const save = () => patchPage(id, () => ({ text: val.normalize('NFC'), edited: true, ocr: 'done' })).then(() => { setDraft(null); toast(t('saved')) }, oops)
   const read = () => { setDraft(null); requestOcr(id).catch(oops) }

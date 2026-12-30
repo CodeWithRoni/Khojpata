@@ -6,7 +6,7 @@ import { nativeCode } from '../lib/native.ts'
 import { NeedPassword, pdfToImages } from '../lib/pdfin.ts'
 import { settings } from '../lib/settings.ts'
 import { stamp, t } from '../lib/i18n.ts'
-import { Bar, Btn, Choice, Confirm, Empty, Prompt, Sheet, Slide, go, leave, oops, toast } from './kit.tsx'
+import { Bar, Btn, Choice, Confirm, Empty, Prompt, Sheet, Slide, go, leave, swapTo, oops, toast } from './kit.tsx'
 import { useCapture } from './capture.tsx'
 
 /** PDF বাছা -> দরকার হলে password -> প্রতি পাতা আলাদা করে সেভ। */
@@ -52,7 +52,7 @@ export function PhotoView() {
   const fit = ([a, b]: number[]) => [Math.min(1 - cw / iw / 2, Math.max(cw / iw / 2, a)), Math.min(1 - ch / ih / 2, Math.max(ch / ih / 2, b))], [cx, cy] = fit(c), L = cx * iw - cw / 2, T = cy * ih - ch / 2
   const nudge = (dx: number, dy: number) => setC(fit([cx + dx * cw / iw, cy + dy * ch / ih]))
   const make = async () => { if (busy || !img) return; setBusy(true); try { const k = document.createElement('canvas'); k.width = Math.round(mw / 25.4 * 600); k.height = Math.round(mh / 25.4 * 600); const x = k.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(img.bmp, L, T, cw, ch, 0, 0, k.width, k.height); const one = await toBlob(k, 0.95)
-    const r = await addPages({ title: t('photoTitle', { d: stamp() }), folderId: null }, [await photoSheet(one, mw, mh, +n), one], { crop: false, ocr: false }); if (!r.docId) throw 0; location.replace(`#/d/${r.docId}`) } catch { oops(); setBusy(false) } }
+    const r = await addPages({ title: t('photoTitle', { d: stamp() }), folderId: null }, [await photoSheet(one, mw, mh, +n), one], { crop: false, ocr: false }); if (!r.docId) throw 0; swapTo(`/d/${r.docId}`, 'push') } catch { oops(); setBusy(false) } }
   return <><Bar title={t('idphoto')} back={() => leave()} /><main class="pad set">{img ? <><p class="muted">{t('photoHint')}</p>
     <button type="button" ref={box} class="face" aria-label={t('frame')} style={{ aspectRatio: `${mw}/${mh}` }} onKeyDown={e => { const d = ({ ArrowLeft: [0.03, 0], ArrowRight: [-0.03, 0], ArrowUp: [0, 0.03], ArrowDown: [0, -0.03] } as Record<string, number[]>)[e.key]; if (d) { e.preventDefault(); nudge(d[0], d[1]) } }}
       onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = [e.clientX, e.clientY] }} onPointerMove={e => { if (!drag.current) return; const r = box.current!.getBoundingClientRect(); nudge((drag.current[0] - e.clientX) / r.width, (drag.current[1] - e.clientY) / r.height); drag.current = [e.clientX, e.clientY] }} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>

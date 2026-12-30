@@ -19,7 +19,7 @@ writeFileSync('src/tokens.css', `/* scripts/assets.mjs এর তৈরি, হ�
 ${vars(L.color)}
 ${L.space.map(v => `  --s${v}: ${v}px;`).join('\n')}
 ${vars(Object.fromEntries(Object.entries(L.radius).map(([k, v]) => [k, v + 'px'])), 'r-')}
-${Object.entries(L.type).map(([k, v]) => `  --t-${k}: ${v.weight} ${v.size / 16}rem/${v.line / v.size} "Noto Sans Bengali", "Noto Sans", sans-serif;`).join('\n')}
+${Object.entries(L.type).map(([k, v]) => `  --t-${k}: ${v.weight} ${v.size / 16}rem/${v.line / v.size} "Anek Bangla Variable", "Noto Sans Bengali", sans-serif;`).join('\n')}
   --touch: ${L.touch.min}px;
   --fast: ${L.motion.fast};
   --base: ${L.motion.base};

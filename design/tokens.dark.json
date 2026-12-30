@@ -1,21 +1,25 @@
 {
   "_about": "Dark theme. tokens.json এর সাথে নাম এক।",
   "color": {
-    "bg": "#101216",
-    "surface": "#1b1e24",
-    "border": "#2d323a",
-    "border-input": "#79828f",
-    "text": "#eef0f3",
-    "text-muted": "#a9b1bc",
+    "bg": "#0e1224",
+    "surface": "#1a2038",
+    "border": "#2b3353",
+    "border-input": "#7d87aa",
+    "text": "#eceffb",
+    "text-muted": "#a9b2d0",
     "accent": "#a5b0ff",
     "on-accent": "#141a4d",
-    "accent-soft": "#262c55",
+    "accent-soft": "#29336a",
     "danger": "#ff9a94",
     "on-danger": "#4a0a0a",
     "success": "#7dd3a4",
     "warning": "#f0b860",
     "scrim": "#101216",
-    "on-scrim": "#ffffff"
+    "on-scrim": "#ffffff",
+    "folder": "#d9ae45",
+    "folder-edge": "#b88f2c",
+    "on-folder": "#2a1e00",
+    "highlight": "#6b5a12"
   },
   "pairs": [
     [
@@ -100,37 +104,44 @@
       "accent",
       "bg",
       "ui"
+    ],
+    [
+      "on-folder",
+      "folder"
+    ],
+    [
+      "text",
+      "highlight"
     ]
   ],
   "font": {
-    "sans": "Noto Sans Bengali (বাংলা), Noto Sans (Latin); দুটোই SIL OFL",
-    "mono": "monospace"
+    "sans": "Anek Bangla Variable (SIL OFL); কাগজের ওপর লেখা ও জলছাপে Noto Sans Bengali"
   },
   "type": {
     "xs": {
-      "size": 12,
-      "line": 18,
-      "weight": 500
+      "size": 13,
+      "line": 19,
+      "weight": 450
     },
     "sm": {
-      "size": 14,
+      "size": 15,
       "line": 22,
-      "weight": 400
+      "weight": 450
     },
     "base": {
-      "size": 16,
+      "size": 17,
       "line": 26,
-      "weight": 400
+      "weight": 420
     },
     "lg": {
-      "size": 20,
-      "line": 30,
-      "weight": 600
+      "size": 21,
+      "line": 29,
+      "weight": 650
     },
     "xl": {
-      "size": 28,
+      "size": 32,
       "line": 40,
-      "weight": 700
+      "weight": 750
     }
   },
   "space": [
@@ -144,15 +155,15 @@
     48
   ],
   "radius": {
-    "sm": 6,
-    "md": 10,
-    "lg": 16,
+    "sm": 8,
+    "md": 14,
+    "lg": 28,
     "pill": 999
   },
   "motion": {
-    "fast": "120ms",
-    "base": "200ms",
-    "ease": "cubic-bezier(.2,.8,.2,1)"
+    "fast": "140ms",
+    "base": "280ms",
+    "ease": "cubic-bezier(.2,.85,.25,1)"
   },
   "touch": {
     "min": 48

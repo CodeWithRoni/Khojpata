@@ -3,9 +3,10 @@ import { RotateCw, Maximize, ScanSearch } from 'lucide-preact'
 import { editPage, getBlob, getPage } from '../lib/db.ts'
 import { decode, encode, findQuad, look, scaleJpeg, type Edit } from '../lib/image.ts'
 import { applyFilter, FULL, isConvex, rotate, warp, type Filter, type Img, type Quad } from '../lib/pixels.ts'
+import { buzz } from '../lib/native.ts'
 import { settings } from '../lib/settings.ts'
 import { t } from '../lib/i18n.ts'
-import { Bar, Btn, Slide, leave, oops, toast } from './kit.tsx'
+import { Bar, Btn, Slide, Tabs, leave, oops, toast } from './kit.tsx'
 import { Gone } from './doc.tsx'
 
 const FILTERS: Filter[] = ['original', 'magic', 'lighten', 'bw', 'gray']
@@ -28,11 +29,11 @@ export function EditView({ docId, id }: { docId: string; id: string }) {
   const photo = useUrl(orig ? () => scaleJpeg(orig, 1100, 0.85) : null, [orig])
   if (orig === null) return <Gone />
   const bad = !isConvex(e.quad)
-  const save = async () => { if (busy) return; setBusy(true); try { await editPage(id, e, settings.value.autoOcr); leave(`/d/${docId}/p/${id}`) } catch { oops(); setBusy(false) } }
+  const save = async () => { if (busy) return; setBusy(true); try { await editPage(id, e, settings.value.autoOcr); buzz(); leave(`/d/${docId}/p/${id}`) } catch { oops(); setBusy(false) } }
   const auto = async () => { const q = await findQuad(orig!); q ? setE({ ...e, quad: q }) : toast(t('noEdge')) }
   return <><Bar title={t('edit')} back={() => leave(`/d/${docId}/p/${id}`)}><Btn kind="primary" disabled={busy || !src || bad} onClick={save}>{t('save')}</Btn></Bar>
-    <main class="edit"><div class="tabs" role="group">{(['look', 'crop'] as const).map(m => <button type="button" aria-pressed={mode === m} disabled={bad} onClick={() => setMode(m)}>{t(m)}</button>)}</div>
-      <div class="stage">{mode === 'look' ? shown && <img src={shown} alt={t(e.filter)} /> : photo && <Crop url={photo} quad={e.quad} bad={bad} onChange={quad => setE(x => ({ ...x, quad }))} />}</div>
+    <main class="edit" data-wait={src || orig === null ? undefined : ''}><Tabs value={mode} disabled={bad} items={[['look', t('look')], ['crop', t('crop')]]} onPick={setMode} />
+      <div class="stage">{mode === 'look' ? shown && <img data-hero={id} src={shown} alt={t(e.filter)} /> : photo && <Crop url={photo} quad={e.quad} bad={bad} onChange={quad => setE(x => ({ ...x, quad }))} />}</div>
       {mode === 'look' && <div class="sliders"><Slide label={t('bright')} value={e.bright ?? 0} onChange={bright => setE(x => ({ ...x, bright }))} /><Slide label={t('contrast')} value={e.contrast ?? 0} onChange={contrast => setE(x => ({ ...x, contrast }))} /></div>}
       {mode === 'look' ? <div class="strip">{src && FILTERS.map(f => <Chip key={f} base={flat.current!.small} f={f} on={f === e.filter} pick={() => setE({ ...e, filter: f })} />)}<Btn icon={RotateCw} onClick={() => setE({ ...e, rotation: (e.rotation + 90) % 360 })}>{t('rotate')}</Btn></div>
         : <div class="strip"><Btn icon={ScanSearch} disabled={!orig} onClick={() => void auto().catch(oops)}>{t('autoEdge')}</Btn><Btn icon={Maximize} onClick={() => setE({ ...e, quad: FULL })}>{t('reset')}</Btn>{bad && <p role="alert" class="err">{t('badQuad')}</p>}</div>}

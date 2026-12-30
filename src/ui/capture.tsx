@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
 import { addPages, type AddOpts } from '../lib/db.ts'
-import { nativeScan } from '../lib/native.ts'
+import { buzz, nativeScan } from '../lib/native.ts'
 import { settings } from '../lib/settings.ts'
 import { stamp, t } from '../lib/i18n.ts'
 import { go, oops, toast } from './kit.tsx'
@@ -10,6 +10,7 @@ export async function ingest(images: Blob[], cropped: boolean, target: string | 
   try {
     const r = await addPages(target ?? { title: t('docTitle', { d: stamp() }), folderId, autoTitle: true }, images, { crop: !cropped, ocr: settings.value.autoOcr, filter: cropped ? 'original' : 'magic', quads }, n => progress(t('adding', { n, m: images.length })))
     if (r.failed) toast(t('badImages', { n: r.failed }))
+    if (r.docId) buzz()
     if (r.docId && !target) go(`/d/${r.docId}`)
   } catch { oops() } finally { progress('') }
 }

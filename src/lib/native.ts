@@ -1,4 +1,5 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { App } from '@capacitor/app'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
@@ -81,3 +82,8 @@ export const canLock = async () => isNative && (await BiometricAuth.checkBiometr
 export const unlock = (reason: string) => BiometricAuth.authenticate({ reason, androidTitle: 'খোঁজপাতা', allowDeviceCredential: true }).then(() => true, () => false)
 /** app আড়ালে গেলে false, ফিরলে true। */
 export const onActive = (f: (active: boolean) => void) => { if (isNative) void App.addListener('appStateChange', s => f(s.isActive)) }
+
+/** ছোট্ট কাঁপুনি: বাছাই, তোলা, সেভ। */
+export const buzz = () => { if (isNative) Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}) }
+/** ওপরের ঘড়ি-ব্যাটারির রং app এর থিমের সাথে মেলে। */
+export const tintBars = (theme: 'system' | 'light' | 'dark') => { if (isNative) SystemBars.setStyle({ style: theme === 'system' ? SystemBarsStyle.Default : theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }

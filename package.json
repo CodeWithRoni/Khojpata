@@ -1,6 +1,6 @@
 {
   "name": "khojpata-scanner",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,8 +20,10 @@
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
     "@capacitor/share": "^9.0.3",
     "@capgo/capacitor-printer": "^9.0.2",
+    "@fontsource-variable/anek-bangla": "^6.0.0",
     "@fontsource/noto-sans-bengali": "^6.0.0",
     "@tesseract.js-data/ben": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",

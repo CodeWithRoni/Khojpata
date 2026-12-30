@@ -45,7 +45,7 @@ export interface AddOpts { crop: boolean; ocr: boolean; filter?: Filter; quads?:
 async function buildPage(docId: string, orig: Blob, o: AddOpts, fixed?: Quad) {
   const quad: Quad | null = fixed ?? (o.crop ? await findQuad(orig) : FULL)
   const edit: Edit = { quad: quad ?? FULL, rotation: 0, filter: o.filter ?? 'original' }
-  const r = await render(orig, edit), thumb = await scaleJpeg(r.blob, 360, 0.75)
+  const r = await render(orig, edit), thumb = await scaleJpeg(r.blob, 480, 0.78)
   const page: Page = { ...edit, id: uid(), docId, width: r.width, height: r.height, needsCheck: !quad, text: '', ocr: o.ocr ? 'pending' : 'off', edited: false, rev: 0 }
   return { page, blobs: { orig, view: r.blob, thumb } }
 }
@@ -78,7 +78,7 @@ export async function editPage(id: string, patch: PagePatch | ((p: Page) => Page
   const cur = await getPage(id), orig = newOrig ?? await getBlob(id, 'orig'); if (!cur || !orig) throw new Error('missing')
   const e = typeof patch === 'function' ? patch(cur) : patch, next = { ...cur, ...e }
   let marks: Mark[] = []
-  const r = await render(orig, next, undefined, (width, height) => marks = e.marks ?? remap(cur.marks ?? [], cur, { quad: next.quad, rotation: next.rotation, width, height })), thumb = await scaleJpeg(r.blob, 360, 0.75)
+  const r = await render(orig, next, undefined, (width, height) => marks = e.marks ?? remap(cur.marks ?? [], cur, { quad: next.quad, rotation: next.rotation, width, height })), thumb = await scaleJpeg(r.blob, 480, 0.78)
   const tx = (await db).transaction(['docs', 'pages', 'blobs'], 'readwrite'), p = await tx.objectStore('pages').get(id)
   if (!p) { await tx.done; return }
   Object.assign(p, e, { marks, width: r.width, height: r.height, needsCheck: false, rev: p.rev + 1 })
