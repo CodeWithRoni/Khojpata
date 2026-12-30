@@ -2,6 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,3 +48,25 @@ jobs:
           name: khojpata-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+  # শুধু v* tag এ: একই build এর APK দিয়ে GitHub release
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: khojpata-debug-apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          grep -q "versionName \"${TAG#v}\"" android/app/build.gradle
+          mv app-debug.apk "khojpata-${TAG#v}.apk"
+          sha256sum "khojpata-${TAG#v}.apk" | tee "khojpata-${TAG#v}.apk.sha256"
+          gh release create "$TAG" "khojpata-${TAG#v}.apk" "khojpata-${TAG#v}.apk.sha256" --verify-tag --title "খোঁজপাতা ${TAG#v}" --notes-file RELEASE_NOTES.md
