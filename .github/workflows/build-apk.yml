@@ -69,4 +69,7 @@ jobs:
           grep -q "versionName \"${TAG#v}\"" android/app/build.gradle
           mv app-debug.apk "khojpata-${TAG#v}.apk"
           sha256sum "khojpata-${TAG#v}.apk" | tee "khojpata-${TAG#v}.apk.sha256"
-          gh release create "$TAG" "khojpata-${TAG#v}.apk" "khojpata-${TAG#v}.apk.sha256" --verify-tag --title "খোঁজপাতা ${TAG#v}" --notes-file RELEASE_NOTES.md
+          # GitHub এর পাতা থেকে release বানালে সেটা আগেই থাকে, তখন শুধু APK আর বিবরণ জোড়া হয়
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "খোঁজপাতা ${TAG#v}" --notes-file RELEASE_NOTES.md
+          gh release upload "$TAG" "khojpata-${TAG#v}.apk" "khojpata-${TAG#v}.apk.sha256" --clobber
+          gh release edit "$TAG" --title "খোঁজপাতা ${TAG#v}" --notes-file RELEASE_NOTES.md
